@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#070a14">
+  <title>GentlePocket Push</title>
+  <meta name="vapid-public-key" content="BEDtPFhK5F69nwqv_0r5UYah0xmyqU48TZe0Wc4gPEQ0QCv8VzvmrPeiVBvkJYyazwcHIkn8_X8h8T3rzXlR2hU">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * { margin: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: linear-gradient(180deg, #0b1a2e 0%, #070a14 60%, #05060d 100%);
+      color: #eef1f8;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    main {
+      max-width: 26rem;
+      width: 100%;
+      background: rgba(16, 27, 46, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 1.75rem;
+    }
+    .app-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      margin-bottom: 1rem;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+    .subtitle { font-size: 0.875rem; color: rgba(238, 241, 248, 0.68); margin-bottom: 1.25rem; }
+    p { line-height: 1.5; margin-bottom: 1rem; color: rgba(238, 241, 248, 0.82); font-size: 0.9375rem; }
+    ol { padding-left: 1.25rem; margin-bottom: 1.25rem; color: rgba(238, 241, 248, 0.82); }
+    ol li { margin-bottom: 0.55rem; line-height: 1.45; }
+    button, a.btn {
+      appearance: none;
+      border: none;
+      text-decoration: none;
+      background: #5cf2b8;
+      color: #07131a;
+      font: inherit;
+      font-weight: 600;
+      padding: 0.8rem 1.25rem;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-bottom: 0.7rem;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    button:active, a.btn:active { opacity: 0.82; }
+    button.secondary, a.btn.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eef1f8;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    button.danger {
+      background: transparent;
+      color: #fb7185;
+      border: 1px solid rgba(251, 113, 133, 0.5);
+    }
+    .ok {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      background: rgba(92, 242, 184, 0.14);
+      border: 1px solid rgba(92, 242, 184, 0.35);
+      color: #5cf2b8;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+    .err {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fb7185;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+    pre {
+      background: rgba(5, 6, 13, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.75rem;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      color: rgba(238, 241, 248, 0.75);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 8rem;
+      overflow-y: auto;
+      margin-bottom: 0.75rem;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icon-192.png" alt="" class="app-icon">
+    <h1>GentlePocket Push</h1>
+    <p class="subtitle">Alertas nativas con Declarative Web Push</p>
+
+    <section id="redirect-ui" class="hidden">
+      <p>Abriendo conversación en GentlePocket…</p>
+      <a id="btn-open-target" class="btn" href="gentlepocket://inbox">Abrir en GentlePocket</a>
+      <button id="btn-show-setup" class="secondary" type="button">Configurar notificaciones</button>
+    </section>
+
+    <section id="homescreen-prompt" class="hidden">
+      <p>Para activar alertas en tu iPhone (sin Apple Developer de pago):</p>
+      <ol>
+        <li>Pulsa el botón <strong>Compartir</strong> en Safari.</li>
+        <li>Elige <strong>Añadir a la pantalla de inicio</strong>.</li>
+        <li>Abre <strong>GP Push</strong> desde tu pantalla de inicio.</li>
+      </ol>
+      <a class="btn secondary" href="gentlepocket://inbox">Probar abrir GentlePocket</a>
+    </section>
+
+    <section id="unsupported" class="hidden">
+      <div class="err">Este navegador no soporta Declarative Web Push (<code>window.pushManager</code>). Usa Safari en iOS 18.4+.</div>
+    </section>
+
+    <section id="permission-ui" class="hidden">
+      <div id="status-granted" class="ok hidden">Notificaciones activas. Copia el JSON y guárdalo en tu Mac.</div>
+      <div id="status-denied" class="err hidden">Notificaciones bloqueadas. Actívalas en Ajustes › Notificaciones › GP Push.</div>
+      <div id="status-error" class="err hidden"></div>
+      <button id="btn-enable" class="hidden" type="button">Activar notificaciones</button>
+      <pre id="sub-preview" class="hidden"></pre>
+      <button id="btn-copy" class="hidden" type="button">Copiar suscripción JSON</button>
+      <button id="btn-share" class="secondary hidden" type="button">Compartir suscripción…</button>
+      <a class="btn secondary" href="gentlepocket://inbox">Probar abrir GentlePocket</a>
+      <button id="btn-revoke" class="danger hidden" type="button">Desactivar notificaciones</button>
+    </section>
+  </main>
+
+  <script>
+    const VAPID_PUBLIC_KEY = document.querySelector('meta[name="vapid-public-key"]').content;
+    const $ = (id) => document.getElementById(id);
+    const show = (el) => el.classList.remove('hidden');
+    const hide = (el) => el.classList.add('hidden');
+
+    function deepLinkFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const machine = params.get('machine');
+      const session = params.get('session');
+      if (machine && session) {
+        return `gentlepocket://chat?machine=${encodeURIComponent(machine)}&session=${encodeURIComponent(session)}`;
+      }
+      if (params.get('open') === 'inbox') {
+        return 'gentlepocket://inbox';
+      }
+      return null;
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(base64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      return arr;
+    }
+
+    const isStandalone = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+
+    async function initSetup() {
+      hide($('redirect-ui'));
+      if (!isStandalone) {
+        show($('homescreen-prompt'));
+        return;
+      }
+      hide($('homescreen-prompt'));
+      if (!('pushManager' in window)) {
+        show($('unsupported'));
+        return;
+      }
+      show($('permission-ui'));
+      await updateUI();
+    }
+
+    async function updateUI() {
+      const permission = Notification.permission;
+      const subscription = await window.pushManager.getSubscription();
+      hide($('status-granted'));
+      hide($('status-denied'));
+      hide($('status-error'));
+      hide($('btn-enable'));
+      hide($('sub-preview'));
+      hide($('btn-copy'));
+      hide($('btn-share'));
+      hide($('btn-revoke'));
+
+      if (permission === 'denied') {
+        show($('status-denied'));
+        return;
+      }
+
+      if (permission === 'granted' && subscription) {
+        const json = JSON.stringify(subscription.toJSON());
+        show($('status-granted'));
+        $('sub-preview').textContent = json;
+        show($('sub-preview'));
+        show($('btn-copy'));
+        if (navigator.share) show($('btn-share'));
+        show($('btn-revoke'));
+        return;
+      }
+
+      show($('btn-enable'));
+    }
+
+    $('btn-show-setup').addEventListener('click', () => {
+      history.replaceState(null, '', window.location.pathname);
+      initSetup();
+    });
+
+    $('btn-enable').addEventListener('click', async () => {
+      hide($('status-error'));
+      try {
+        await window.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+      } catch (e) {
+        $('status-error').textContent = `No se pudo activar: ${e.message || e}`;
+        show($('status-error'));
+      }
+      await updateUI();
+    });
+
+    $('btn-copy').addEventListener('click', async () => {
+      const text = $('sub-preview').textContent;
+      if (!text) return;
+      await navigator.clipboard.writeText(text);
+      $('btn-copy').textContent = '¡Copiado!';
+      setTimeout(() => { $('btn-copy').textContent = 'Copiar suscripción JSON'; }, 1800);
+    });
+
+    $('btn-share').addEventListener('click', async () => {
+      const text = $('sub-preview').textContent;
+      if (!text || !navigator.share) return;
+      await navigator.share({ text });
+    });
+
+    $('btn-revoke').addEventListener('click', async () => {
+      const sub = await window.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      await updateUI();
+    });
+
+    const targetLink = deepLinkFromQuery();
+    if (targetLink) {
+      $('btn-open-target').href = targetLink;
+      show($('redirect-ui'));
+      window.location.href = targetLink;
+    } else {
+      initSetup();
+    }
+  </script>
+</body>
+</html>
