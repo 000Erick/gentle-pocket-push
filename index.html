@@ -10,6 +10,20 @@
   <meta name="vapid-public-key" content="BEDtPFhK5F69nwqv_0r5UYah0xmyqU48TZe0Wc4gPEQ0QCv8VzvmrPeiVBvkJYyazwcHIkn8_X8h8T3rzXlR2hU">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var m = p.get("machine"), s = p.get("session");
+      var url = (m && s)
+        ? "gentlepocket://chat?machine=" + encodeURIComponent(m) + "&session=" + encodeURIComponent(s)
+        : (p.get("open") === "inbox" ? "gentlepocket://inbox" : null);
+      if (url) {
+        window.__GP_TARGET = url;
+        document.documentElement.classList.add("jumping");
+        window.location.replace(url);
+      }
+    })();
+  </script>
   <style>
     * { margin: 0; box-sizing: border-box; }
     body {
@@ -103,6 +117,7 @@
       margin-bottom: 0.75rem;
     }
     .hidden { display: none !important; }
+    html.jumping main { opacity: 0; transition: opacity 0.15s ease; }
   </style>
 </head>
 <body>
